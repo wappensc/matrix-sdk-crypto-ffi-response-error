@@ -1,0 +1,28 @@
+diff --git a/bindings/matrix-sdk-crypto-ffi/src/error.rs b/bindings/matrix-sdk-crypto-ffi/src/error.rs
+index 021b1a5..1260c71 100644
+--- a/bindings/matrix-sdk-crypto-ffi/src/error.rs
++++ b/bindings/matrix-sdk-crypto-ffi/src/error.rs
+@@ -60,6 +60,10 @@ pub enum CryptoStoreError {
+     Identifier(#[from] IdParseError),
+     #[error(transparent)]
+     DehydrationError(#[from] InnerDehydrationError),
++    /// The response body given to `mark_request_as_sent` is not a response to
++    /// the request type.
++    #[error("Can't convert json string to response: {0}")]
++    InvalidResponse(String),
+ }
+ 
+ #[derive(Debug, thiserror::Error, uniffi::Error)]
+diff --git a/bindings/matrix-sdk-crypto-ffi/src/machine.rs b/bindings/matrix-sdk-crypto-ffi/src/machine.rs
+index 0921c1d..0cabba4 100644
+--- a/bindings/matrix-sdk-crypto-ffi/src/machine.rs
++++ b/bindings/matrix-sdk-crypto-ffi/src/machine.rs
+@@ -498,7 +498,7 @@ impl OlmMachine {
+                 RoomMessageResponse::try_from_http_response(response).map(Into::into)
+             }
+         }
+-        .expect("Can't convert json string to response");
++        .map_err(|e| CryptoStoreError::InvalidResponse(e.to_string()))?;
+ 
+         self.runtime.block_on(self.inner.mark_request_as_sent(&id, &response))?;
+ 
